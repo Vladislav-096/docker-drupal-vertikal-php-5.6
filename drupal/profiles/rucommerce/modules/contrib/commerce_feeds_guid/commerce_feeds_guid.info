@@ -1,0 +1,12 @@
+name = Commerce Feeds Guid
+description = Allows to map Commerce product entities by Feeds GUID.
+core = 7.x
+package = Commerce (contrib)
+dependencies[] = commerce_feeds
+dependencies[] = commerce
+
+; Information added by drush on 2014-08-27
+version = "9123e2154bff8b109c5c98d2fd621e44f63eb54b"
+project = "commerce_feeds_guid"
+datestamp = "1409143020"
+

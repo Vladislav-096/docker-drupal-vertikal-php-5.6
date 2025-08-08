@@ -1,0 +1,11 @@
+<?php
+/**
+ * @file
+ * Template for block wraper of the filters block
+ *
+ * Wrups up the block.
+ */
+
+?>
+
+</ul>

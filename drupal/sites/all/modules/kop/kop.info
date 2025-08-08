@@ -1,0 +1,4 @@
+name = kop
+description = Удаляем копейки
+core = 7.x
+package = webshop

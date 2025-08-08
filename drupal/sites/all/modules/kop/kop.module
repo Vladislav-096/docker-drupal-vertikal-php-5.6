@@ -1,0 +1,54 @@
+<?php
+
+function kop_commerce_currency_info_alter(&$currencies, $langcode) {
+  // Запрещаем оперировать копейками
+  $currencies['RUB']['rounding_step'] = 1;
+ $currencies['RUB']['symbol'] = 'руб.'; /** Символ валюты*/
+  // Удаляем копейки из вывода
+  $currencies['RUB']['format_callback'] = 'kop_rub_currency_format';
+    
+}
+ 
+/**
+ * Currency format callback.
+ */
+function kop_rub_currency_format($amount, $currency, $object) {
+  $round_amount = commerce_currency_round(abs($amount), $currency);
+  $price = number_format($round_amount, 0, $currency['decimal_separator'], $currency['thousands_separator']);
+ 
+  $replacements = array(
+    '@code_before' => $currency['code_placement'] == 'before' ? $currency['code'] : '',
+    '@symbol_before' => $currency['symbol_placement'] == 'before' ? $currency['symbol'] : '',
+    '@price' => $price,
+    '@symbol_after' => $currency['symbol_placement'] == 'after' ? $currency['symbol'] : '',
+    '@code_after' => $currency['code_placement'] == 'after' ? $currency['code'] : '',
+    '@negative' => $amount < 0 ? '-' : '',
+    '@symbol_spacer' => $currency['symbol_spacer'],
+    '@code_spacer' => $currency['code_spacer'],
+  );
+ 
+  return trim(t('@code_before@code_spacer@negative@symbol_before@price@symbol_spacer@symbol_after@code_spacer@code_after', $replacements));
+}
+
+// function kop_views_pre_render(&$view) {
+//   if($view->name == 'display_products') {
+//     if ($searchers = facetapi_get_active_searchers()) {
+//       $terms_title = array();
+//       $searcher = reset($searchers);
+//       $adapter = facetapi_adapter_load($searcher);
+//       foreach ($adapter->getAllActiveItems() as $item) {
+//         $term = taxonomy_term_load($item['value']);
+//         if ($term->name=="Men")
+//            $terms_title[] = "Мужские ароматы";
+//           else if ($term->name=="Women")
+//             $terms_title[] = "Женские ароматы";
+//           else if ($term->name=="Unisex")
+//             $terms_title[] = "Селективные ароматы";
+//           else
+//         $terms_title[] = $term->name;
+//       }
+
+//       $view->build_info['title'] = implode($terms_title, ' ');
+//     }
+//   }
+// }

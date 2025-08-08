@@ -1,0 +1,4 @@
+name = get_node_reference
+description = Получаем nid ноды товара
+core = 7.x
+package = webshop

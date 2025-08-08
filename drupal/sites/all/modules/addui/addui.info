@@ -1,0 +1,4 @@
+name = addui 
+description = 'Добавляем jquery UI'
+core = 7.x
+files[] = addui.module

@@ -1,0 +1,277 @@
+<?php
+
+/**
+ * @file
+ * Install functions for RU Commerce installation profile.
+ */
+
+/**
+ * Implements hook_install().
+ */
+function rucommerce_install() {
+  // Utilize the hook_install() implementation from the standard profile.
+  include_once DRUPAL_ROOT . '/profiles/standard/standard.install';
+  standard_install();
+  // Enable modules here as a separate step to fix module installation order issues
+  // with search_api_db module is not enabled before commerce_search_api module
+  // and default database server and index are not created by commerce_search_api.
+  module_enable(array('commerce_search_api'));
+  module_enable(array('d7c_commerce_catalog'));
+
+  // Enable taxonomy menu block for product catalog and support block.
+  $default_theme = variable_get('theme_default', 'bartik');
+  $blocks = array(
+    array(
+      'module' => 'menu',
+      'delta' => 'menu-d7c-catalog',
+      'theme' => $default_theme,
+      'status' => 1,
+      'weight' => 0,
+      'region' => 'sidebar_first',
+      'pages' => '',
+      'cache' => -1,
+    ),
+    array(
+      'module' => 'rucommerce',
+      'delta' => 'created-by',
+      'theme' => $default_theme,
+      'status' => 1,
+      'weight' => 10,
+      'region' => 'footer',
+      'pages' => '',
+      'cache' => -1,
+    ),
+  );
+  $query = db_insert('block')->fields(array('module', 'delta', 'theme', 'status', 'weight', 'region', 'pages', 'cache'));
+  foreach ($blocks as $block) {
+    $query->values($block);
+  }
+  $query->execute();
+}
+
+/**
+ * Implement hook_install_tasks().
+ */
+function rucommerce_install_tasks($install_state) {
+  // Determine whether translation import tasks will need to be performed.
+  //$needs_translations = count($install_state['locales']) > 1 && !empty($install_state['parameters']['locale']) && $install_state['parameters']['locale'] != 'en';
+  $needs_translations = TRUE;
+
+  return array(
+    'rucommerce_shop_parameters' => array(
+      'display_name' => st('Set up shop'),
+      'type' => 'form',
+    ),
+    'rucommerce_import_translation' => array(
+      'display_name' => st('Set up translations'),
+      'display' => $needs_translations,
+      'run' => $needs_translations ? INSTALL_TASK_RUN_IF_NOT_COMPLETED : INSTALL_TASK_SKIP,
+      'type' => 'batch',
+    ),
+  );
+}
+
+/**
+ * Implement hook_install_tasks_alter().
+ *
+ * Perform actions to set up the site for this profile.
+ */
+function rucommerce_install_tasks_alter(&$tasks, $install_state) {
+  // Hide profile selection as we have exclusive profile in .info file.
+  $tasks['install_select_profile']['display'] = FALSE;
+
+  // Set RU locale by default.
+  $tasks['install_select_locale']['display'] = FALSE;
+  $tasks['install_select_locale']['function'] = 'rucommerce_select_locale';
+
+  // Remove core steps for translation imports.
+  unset($tasks['install_import_locales']);
+  unset($tasks['install_import_locales_remaining']);
+}
+
+/**
+ * Locale selection callback.
+ */
+function rucommerce_select_locale(&$install_state){
+  $install_state['parameters']['locale'] = 'ru';
+}
+
+/**
+ * Installation step callback.
+ *
+ * @param $install_state
+ *   An array of information about the current installation state.
+ */
+function rucommerce_import_translation(&$install_state) {
+  // Enable installation language as default site language.
+  include_once DRUPAL_ROOT . '/includes/locale.inc';
+  $install_locale = $install_state['parameters']['locale'];
+  locale_add_language($install_locale, NULL, NULL, NULL, '', NULL, 1, TRUE);
+
+  // Build batch with l10n_update module.
+  $history = l10n_update_get_history();
+  module_load_include('check.inc', 'l10n_update');
+  $available = l10n_update_available_releases();
+  $updates = l10n_update_build_updates($history, $available);
+
+  module_load_include('batch.inc', 'l10n_update');
+  $updates = _l10n_update_prepare_updates($updates, NULL, array());
+  $batch = l10n_update_batch_multiple($updates, LOCALE_IMPORT_KEEP);
+  return $batch;
+}
+
+/**
+ * Installation step callback for shop configuration form.
+ *
+ * @param $install_state
+ *   An array of information about the current installation state.
+ */
+function rucommerce_shop_parameters($install_state) {
+  drupal_set_title(st('Set up shop'));
+
+  $form = array();
+
+  // CommerceML.
+  $GLOBALS['conf']['clean_url'] = TRUE;
+  $form['commerceml'] = array(
+    '#type' => 'fieldset',
+    '#title' => st('CommerceML'),
+    '#description' => '<p>' . st('Enable CommerceML exchange to automatically configure your site for two-way exchange with external inventory or CRM system. Use administrator credentals for authentication or configure separate user account with CommerceML exchange permissions. Use the following URL as an entry point for exchange:') . '<br /><em>' . url('commerceml_exchange', array('absolute' => TRUE)) . '</em></p>',
+  );
+  $form['commerceml']['commerceml'] = array(
+    '#type' => 'checkbox',
+    '#title' => st('CommerceML exchange'),
+    '#default_value' => TRUE,
+  );
+  $form['commerceml']['commerceml_system'] = array(
+    '#type' => 'radios',
+    '#title' => st('External system type'),
+    '#options' => array('1c' => st('1C: Enterprise'), 'moysklad' => st('moysklad.ru'), 'class365' => st('class365.ru')),
+    '#default_value' => '1c',
+    '#states' => array(
+      'visible' => array(
+        ':input[name=commerceml]' => array('checked' => TRUE),
+      ),
+    ),
+  );
+
+  // Shipping.
+  $form['shipping'] = array(
+    '#type' => 'fieldset',
+    '#title' => st('Shipping'),
+    '#description' => '<p>' . st('Enable one or more delivery options to automatically configure flat rate shipping methods available for checkout.') . '</p>',
+  );
+  $form['shipping']['pickup'] = array(
+    '#type' => 'checkbox',
+    '#title' => st('Pickup'),
+  );
+  $form['shipping']['pickup_title'] = array(
+    '#type' => 'textfield',
+    '#title' => st('Pickup title'),
+    '#default_value' => st('Pickup'),
+    '#states' => array(
+      'visible' => array(
+        ':input[name=pickup]' => array('checked' => TRUE),
+      ),
+    ),
+  );
+  $form['shipping']['pickup_description'] = array(
+    '#type' => 'textfield',
+    '#title' => st('Pickup description'),
+    '#default_value' => st('Pickup from a shop at address ...'),
+    '#states' => array(
+      'visible' => array(
+        ':input[name=pickup]' => array('checked' => TRUE),
+      ),
+    ),
+  );
+  $form['shipping']['courier'] = array(
+    '#type' => 'checkbox',
+    '#title' => st('Courier'),
+  );
+  $form['shipping']['courier_title'] = array(
+    '#type' => 'textfield',
+    '#title' => st('Courier title'),
+    '#default_value' => st('Courier'),
+    '#states' => array(
+      'visible' => array(
+        ':input[name=courier]' => array('checked' => TRUE),
+      ),
+    ),
+  );
+  $form['shipping']['courier_description'] = array(
+    '#type' => 'textfield',
+    '#title' => st('Courier description'),
+    '#default_value' => st('Courier delivery.'),
+    '#states' => array(
+      'visible' => array(
+        ':input[name=courier]' => array('checked' => TRUE),
+      ),
+    ),
+  );
+  $form['shipping']['courier_amount'] = array(
+    '#type' => 'textfield',
+    '#title' => st('Courier amount (rub.)'),
+    '#default_value' => 500,
+    '#states' => array(
+      'visible' => array(
+        ':input[name=courier]' => array('checked' => TRUE),
+      ),
+    ),
+  );
+
+  $form['submit'] = array(
+    '#type' => 'submit',
+    '#value' => st('Save and continue'),
+  );
+  return $form;
+}
+
+/**
+ * Shop configuration form submit.
+ */
+function rucommerce_shop_parameters_submit($form, &$form_state) {
+  // CommerceML.
+  $commerceml = !empty($form_state['values']['commerceml']);
+  if ($commerceml) {
+    module_enable(array('d7c_commerceml_feeds'));
+    $commerceml_system = $form_state['values']['commerceml_system'];
+    // Save just in case for future reference, no difference for now.
+    variable_set('commerceml_system', $commerceml_system);
+  }
+
+  // Shipping.
+  $pickup = !empty($form_state['values']['pickup']);
+  $courier = !empty($form_state['values']['courier']);
+  if ($pickup || $courier) {
+    module_enable(array('d7c_commerce_shipping'));
+  }
+  if ($pickup) {
+    $shipping_service = array(
+      'name' => 'd7c_flat_rate_pickup',
+      'title' => $form_state['values']['pickup_title'],
+      'display_title' => $form_state['values']['pickup_title'],
+      'description' => $form_state['values']['pickup_description'],
+      'rules_component' => 1,
+      'data' => array(),
+      'is_new' => 1,
+      'amount' => 0,
+      'currency_code' => 'RUB',
+    );
+    commerce_flat_rate_service_save($shipping_service);
+  }
+  if ($courier) {
+    $shipping_service = array(
+      'name' => 'd7c_flat_rate_courier',
+      'title' => $form_state['values']['courier_title'],
+      'display_title' => $form_state['values']['courier_title'],
+      'description' => $form_state['values']['courier_description'],
+      'rules_component' => 1,
+      'data' => array(),
+      'is_new' => 1,
+      'amount' => intval($form_state['values']['courier_amount']) . '00',
+      'currency_code' => 'RUB',
+    );
+    commerce_flat_rate_service_save($shipping_service);
+  }
+}

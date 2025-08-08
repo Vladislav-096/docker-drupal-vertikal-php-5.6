@@ -1,0 +1,4 @@
+name = Поиск Ajax
+description = "Поиск ajax"
+core = 7.x
+files[] = ajax_get_search.module

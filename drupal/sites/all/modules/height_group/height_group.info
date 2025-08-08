@@ -1,0 +1,4 @@
+name = Ростовая группа
+description = "Добавлет выбор ростовой группы в форму положить в корзину"
+core = 7.x
+files[] = height_group.module

@@ -1,0 +1,7 @@
+<?php
+/**
+ * @file
+ * Code for the D7C CommerceML Feeds feature.
+ */
+
+include_once 'd7c_commerceml_feeds.features.inc';

@@ -1,0 +1,15 @@
+name = Commerce YML
+description = A feature for Yandex Market feed /yml.
+core = 7.x
+package = D7C Features
+version = 7.x-1.0
+project = d7c_commerce_yml
+dependencies[] = ctools
+dependencies[] = d7c_commerce
+dependencies[] = views
+dependencies[] = views_data_export
+features[ctools][] = views:views_default:3.0
+features[features_api][] = api:2
+features[views_view][] = d7c_commerce_yml
+features[views_view][] = d7c_commerce_yml_categories
+kitf = 1.0-draft

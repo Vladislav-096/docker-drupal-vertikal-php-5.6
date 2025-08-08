@@ -1,0 +1,115 @@
+<?php
+function ajax_get_search_menu(){
+  $items=array();
+  $items['ajax_get_search']=array(
+  'title'=>t('custom ajax'),
+  'type'=> MENU_CALLBACK,
+  //our custom ajax callback
+  'page callback' => 'ajax_get_search_ajax_callback',
+  //access to user can access content in a site, you can define your own permission using hook_perm()
+  'access arguments' => array('access content'),
+  );
+  return $items;
+}
+
+function ajax_get_search_ajax_callback() {
+  if(isset($_GET['query'])) {
+
+    //Термины
+    $query_str = htmlspecialchars($_GET['query']);
+    $query = db_select('taxonomy_term_data', 'term');
+    $query->fields('term', array('tid', 'name'));
+    $query->leftJoin('field_data_field_search_title', 'st', 'st.entity_id = term.tid');
+    $query->fields('st', array('field_search_title_value'));
+    $or = db_or();
+    $or->condition('term.name', '%' . db_like($query_str) . '%', 'LIKE');
+    $or->condition('st.field_search_title_value', '%' . db_like($query_str) . '%', 'LIKE');
+
+    $query->condition('term.vid', 1);
+    $query->condition($or);
+
+    $terms = $query->execute()->fetchAll();
+    if (!empty($terms)) {
+      print '<ul class="search-result__catalog">';
+      foreach ($query->execute()->fetchAll() as $term) {
+        $name = $term->name;
+        if(!empty($term->field_search_title_value)){
+          $name = $term->field_search_title_value;
+        }
+        print '<li><a href="' . url('taxonomy/term/' . $term->tid) . '">' . $name . '</a></li>';
+      }
+      print '</ul>';
+    }
+
+    //Товары
+
+    if (isset($query_str) && $query_str !== '' && drupal_strlen($query_str) > 2) {
+      $max_length = 128;
+      if ($max_length && drupal_strlen($query_str) > $max_length) {
+        $query_str = drupal_substr($query_str, 0, $max_length);
+      }
+      $query_str = explode("\\\\", $query_str);
+      $query_str = str_replace("\\", "/", $query_str);
+      $query_str = implode("\\", $query_str);
+
+
+      $index = search_api_index_load("product_display");
+      $myQuery = new SearchApiQuery($index);
+      $myQuery->keys($query_str);
+      $myQuery->sort('field_sort');
+      $myQuery->sort('nid');
+      $myQuery->range(0, 3);
+      $datas = $myQuery->execute();
+      foreach ($datas['results'] as $data) {
+        $nids[] = $data['id'];
+      }
+      if (isset($nids) && !empty($nids)) {
+        $query = db_select('node', 'node')
+          ->fields('node', array('nid', 'title'));
+        $query->leftJoin('field_data_field_d7c_commerce_product', 'fp', 'fp.entity_id = node.nid');
+        $query->condition('node.nid', $nids, 'IN');
+        $query->fields('fp', array('field_d7c_commerce_product_product_id'))
+          ->condition('fp.delta', 0);
+        $query->leftJoin('commerce_product', 'cp', 'cp.product_id = fp.field_d7c_commerce_product_product_id');
+        $query->fields('cp', array('sku'));
+        $query->leftJoin('field_data_commerce_price', 'price', 'price.entity_id = fp.field_d7c_commerce_product_product_id');
+        $query->fields('price', array('commerce_price_amount'));
+        $query->leftJoin('field_data_field_product_images', 'ip', 'ip.entity_id = fp.field_d7c_commerce_product_product_id');
+        $query->fields('ip', array('field_product_images_fid'));
+        $query->leftJoin('field_data_field_d7c_commerce_images', 'in', 'in.entity_id = node.nid');
+        $query->fields('in', array('field_d7c_commerce_images_fid'));
+        $query->range(0, 3);
+
+        $nodes = $query->execute()->fetchAll();
+        if (!empty($nodes)) {
+          print'<div class="search-result__right"><ul class="search-result__tovars">';
+          foreach ($nodes as $node) {
+            $img = '';
+            if (!empty($node->field_product_images_fid)) {
+              $file_img = file_load($node->field_product_images_fid);
+              $img = theme('image_style', array('path' => $file_img->uri, 'style_name' => '160'));
+            } elseif (!empty($node->field_d7c_commerce_images_fid)) {
+              $file_img = file_load($node->field_d7c_commerce_images_fid);
+              $img = theme('image_style', array('path' => $file_img->uri, 'style_name' => '160'));
+            }
+            print '<li>
+              <a href="' . url('node/' . $node->nid) . '">
+                <div class="search-result__img">
+                    ' . $img . '
+                </div>
+                <div class="search-result__tovars-right">
+                    <div class="search-result__name">' . $node->title . '</div>
+                    <div class="search-result__article">Артикул: ' . $node->sku . '</div>
+                    <div class="search-result__price">Цена: ' . number_format($node->commerce_price_amount / 100, 0, '', ' ') . ' руб.
+                </div>
+              </div>
+             </a>
+            </li>';
+          }
+        }
+
+        print '</ul><a href="/searchw/' . $query_str . '" class="search-result__all">Посмотреть все результаты</a></div>';
+      }
+    }
+  }
+}

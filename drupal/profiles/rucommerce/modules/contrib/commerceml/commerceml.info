@@ -1,0 +1,7 @@
+name = CommerceML
+description = CommerceML exchange web service for Drupal Commerce.
+core = 7.x
+package = Commerce (contrib)
+dependencies[] = commerce_feeds
+dependencies[] = commerce
+dependencies[] = token

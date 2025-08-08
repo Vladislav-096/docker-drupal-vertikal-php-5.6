@@ -1,0 +1,10 @@
+<?php
+
+/**
+ * Implements hook_install().
+ */
+function d7c_commerce_install() {
+  // Enable stock management for our product type.
+  module_load_include('inc', 'commerce_ss', 'includes/commerce_ss.admin');
+  commerce_ss_admin_configure_product_type('d7c_commerce_product');
+}

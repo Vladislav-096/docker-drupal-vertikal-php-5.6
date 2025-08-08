@@ -1,0 +1,135 @@
+<?php
+function height_group_form_commerce_cart_add_to_cart_form_alter(&$form, &$form_state, $form_id) {
+  if($form_state['context']['display'] == 'full') {
+    $node = node_load($form_state['context']['entity_id']);
+    if(isset($node->field_height_group['und']) && !empty($node->field_height_group['und'][0]['value'])) {
+      $options = [];
+      switch ($node->field_height_group['und'][0]['value']) {
+        case '2_7':
+          $options = [
+            '2-4' => '2-4',
+            '3-5' => '3-5',
+            '4-6' => '4-6',
+            '5-7' => '5-7'
+          ];
+          break;
+        case '3_6':
+          $options = [
+            '3' => '3',
+            '4' => '4',
+            '5' => '5',
+            '6' => '6'
+          ];
+          break;
+        case '3_7':
+          $options = [
+            '3' => '3',
+            '4' => '4',
+            '5' => '5',
+            '6' => '6',
+            '7' => '7'
+          ];
+          break;
+        case '2_4':
+          $options = [
+            '2-4' => '2-4'
+          ];
+          break;
+        case '4_7':
+          $options = [
+            '4-6' => '4-6',
+            '5-7' => '5-7'
+          ];
+          break;
+        case '3_7r':
+          $options = [
+            '3-5' => '3-5',
+            '4-6' => '4-6',
+            '5-7' => '5-7',
+          ];
+          break;
+        case '3_6r':
+          $options = [
+            '3-5' => '3-5',
+            '4-6' => '4-6',
+          ];
+          break;
+         case '4-6':
+          $options = [
+            '4' => '4',
+            '5' => '5',
+            '6' => '6',
+          ];
+          break;
+      }
+
+      $form['height_group'] = [
+        '#type' => 'radios',
+        '#title' => t('Выберите ростовую группу:'),
+        '#default_value' => key($options),
+        '#options' => $options,
+        '#weight' => -50
+      ];
+      $form['#submit'][0] = 'height_group_form_submit';
+
+    }
+  }
+}
+function height_group_form_submit($form, &$form_state) {
+  $product_id = $form_state['values']['product_id'];
+  $product = commerce_product_load($product_id);
+  // If the line item passed to the function is new...
+  if (empty($form_state['line_item']->line_item_id)) {
+    // Create the new product line item of the same type.
+    $line_item = commerce_product_line_item_new($product, $form_state['values']['quantity'], 0, $form_state['line_item']->data, $form_state['line_item']->type);
+
+
+    // Allow modules to prepare this as necessary. This hook is defined by the
+    // Product Pricing module.
+    drupal_alter('commerce_product_calculate_sell_price_line_item', $line_item);
+
+    // Remove line item field values the user didn't have access to modify.
+    foreach ($form_state['values']['line_item_fields'] as $field_name => $value) {
+      // Note that we're checking the Commerce Cart settings that we inserted
+      // into this form element array back when we built the form. This means a
+      // module wanting to alter a line item field widget to be available must
+      // update both its form element's #access value and the field_access value
+      // of the #commerce_cart_settings array.
+      if (empty($form['line_item_fields'][$field_name]['#commerce_cart_settings']['field_access'])) {
+        unset($form_state['values']['line_item_fields'][$field_name]);
+      }
+    }
+
+    // Unset the line item field values array if it is now empty.
+    if (empty($form_state['values']['line_item_fields'])) {
+      unset($form_state['values']['line_item_fields']);
+    }
+
+    // Add field data to the line item.
+    field_attach_submit('commerce_line_item', $line_item, $form['line_item_fields'], $form_state);
+
+    // Process the unit price through the sell price calculation callback
+    // so it reflects the user's actual current purchase price.
+    commerce_product_pricing_invoke($line_item);
+
+    // Only attempt an Add to Cart if the line item has a valid unit price.
+    $line_item_wrapper = entity_metadata_wrapper('commerce_line_item', $line_item);
+
+    if(isset($form_state['values']['height_group']) && !empty($form_state['values']['height_group'])) {
+      $line_item->field_height_group_buy['und'][0]['value'] = $form_state['values']['height_group'];
+      $line_item->data['context']['add_to_cart_combine'] = FALSE;
+    }
+
+    if (!is_null($line_item_wrapper->commerce_unit_price->value())) {
+      // Add the product to the specified shopping cart.
+      $form_state['line_item'] = commerce_cart_product_add(
+        $form_state['values']['uid'],
+        $line_item,
+        isset($line_item->data['context']['add_to_cart_combine']) ? $line_item->data['context']['add_to_cart_combine'] : TRUE
+      );
+    }
+    else {
+      drupal_set_message(t('%title could not be added to your cart.', array('%title' => $product->title)), 'error');
+    }
+  }
+}

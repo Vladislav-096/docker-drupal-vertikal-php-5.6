@@ -1,0 +1,18 @@
+name = "Commerce fancy image attributes"
+core = "7.x"
+description = Provides better-looking attribute with support for images in selectors for the add to cart form.
+package = Commerce (contrib)
+dependencies[] = taxonomy
+dependencies[] = commerce_cart
+dependencies[] = image
+dependencies[] = commerce_fancy_attributes
+dependencies[] = commerce_search_api
+files[] = includes/facetapi/widget_fancy_image_attributes.inc
+
+
+
+; Information added by Drupal.org packaging script on 2021-04-24
+version = "7.x-1.3"
+core = "7.x"
+project = "commerce_fancy_image_attributes"
+datestamp = "1619269149"

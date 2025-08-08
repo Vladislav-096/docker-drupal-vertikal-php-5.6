@@ -1,0 +1,4 @@
+<?php 
+function addui_init() {
+  drupal_add_library('system', 'ui');
+}

@@ -1,0 +1,40 @@
+<?php
+function get_node_reference_get_referencing_node_id($product) {
+  // Itterate through all fields which refer to commerce products.
+  foreach (commerce_info_fields('commerce_product_reference') as $field) {
+    // Build query.
+    $query = new EntityFieldQuery;
+    $query->entityCondition('entity_type', 'node', '=')
+     ->propertyCondition('language', 'ru', '=')
+      ->fieldCondition($field['field_name'], 'product_id', $product->product_id, '=')
+      ->range(0, 1);
+ 
+    if ($result = $query->execute()) {
+      // Return node id.
+      $array = array_keys($result['node']);
+      return array_shift($array);
+    }
+  }
+ 
+  return false;
+}
+
+function get_node_reference_get_referencing_node_id_by_product_id($id) {
+  // Itterate through all fields which refer to commerce products.
+  foreach (commerce_info_fields('commerce_product_reference') as $field) {
+    // Build query.
+    $query = new EntityFieldQuery;
+    $query->entityCondition('entity_type', 'node', '=')
+     ->propertyCondition('language', 'ru', '=')
+      ->fieldCondition($field['field_name'], 'product_id', $id, '=')
+      ->range(0, 1);
+ 
+    if ($result = $query->execute()) {
+      // Return node id.
+      $array = array_keys($result['node']);
+      return array_shift($array);
+    }
+  }
+ 
+  return false;
+}

@@ -1,0 +1,31 @@
+# Dependency directories
+**/node_modules/
+.vscode/
+.idea/
+
+# Ignore contrib code
+drupal/sites/all/modules/contrib/
+drupal/sites/all/themes/contrib/
+drupal/sites/all/libraries/
+drupal/sites/all/translations/
+
+# Ignore sensitive configuration
+drupal/sites/*/settings.php
+drupal/sites/*/settings.local.php
+
+# Ignore user-generated files
+drupal/sites/*/files/
+drupal/sites/*/private/
+
+# Ignore PhpStorm and environment config files
+/.idea/
+/.env
+/.editorconfig
+/.gitattributes
+
+# Ignore private files outside the web root
+/private_files
+
+# db
+db/*
+!db/.gitkeep

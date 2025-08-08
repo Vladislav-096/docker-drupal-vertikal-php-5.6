@@ -1,0 +1,7 @@
+<?php
+/**
+ * @file
+ * Code for the Commerce YML feature.
+ */
+
+include_once 'd7c_commerce_yml.features.inc';

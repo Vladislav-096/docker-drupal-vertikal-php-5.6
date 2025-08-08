@@ -1,0 +1,35 @@
+name = Design for Vertikal by Webshop-NN
+description = Theme is a premium Drupal 7 theme. Developed by <a href="http://webshop-nn.ru">Webshop-NN</a>.
+core = 7.x
+engine = phptemplate
+
+stylesheets[all][] = css/owl.carousel.css
+stylesheets[all][] = css/jquery-ui.css
+stylesheets[all][] = css/slick-slider.css
+stylesheets[all][] = css/style.css
+
+scripts[] = js/jquery.inputmask.bundle.min.js
+scripts[] = js/owl.carousel.min.js
+scripts[] =js/jquery-ui.min.js
+scripts[] =js/slick-slider.js
+scripts[] =js/jquery.cookie.js
+scripts[] =js/typed.js
+scripts[] =js/xs.js
+
+
+
+regions[top] = Сообщение сверху
+regions[sidebar_first]  = First Sidebar
+regions[sidebar]  = Sidebar
+regions[header]         = Header
+regions[preface_first]  = Preface first
+regions[preface_middle] = Preface middle
+regions[preface_last]   = Preface last
+regions[content_top]    = Content Top
+regions[content]        = Content
+regions[help]           = Help
+regions[main_catalog]   = Каталог на главной
+regions[cart] = корзина
+regions[main_work] = Наши работы на главной
+
+
